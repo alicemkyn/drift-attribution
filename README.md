@@ -1,8 +1,22 @@
-# Drift attribution under deployment feedback
+# Attributing Performance Drift Under Deployment Feedback: When the Model Is One of the Mechanisms
 
-Code, results and draft for the workshop paper. The draft is
-`aaai/drift_attribution_aaai.tex`; every number in it is read from a JSON file in
-`figures/` written by a script in this repository.
+Alicem Koyun, Joshua Jiang, Jonathan Song, Bao Gia Luu, Abdula Maher
+
+Accepted at the First Workshop on Medical World Models (MedWM), AAAI-27, Montréal.
+Paper: [`aaai/drift_attribution_aaai.pdf`](aaai/drift_attribution_aaai.pdf)
+
+![Framework: deployment adds the alert policy as a mechanism; where only the alert triggers treatment, pre-deployment data hold no treated patients; a monitor without action logs books the alert's effect to the outcome mechanism, while the policy-last decomposition isolates it as a policy term identified by a randomised unalerted arm.](figures/fig0_framework.png)
+
+*Figure 1 of the paper. (a) Deployment adds the edge from the risk score to the
+action. (b) Where only the alert triggers treatment, pre-deployment data hold no
+treated patients, so the standard attribution game is not identified. (c) What
+changed, what a monitor without action logs reports (the alert's effect booked
+as outcome drift), and what the policy-last decomposition reports. Segment
+lengths are illustrative.*
+
+This repository holds the code, results and LaTeX source of the paper
+(`aaai/drift_attribution_aaai.tex`); every number in it is read from a JSON file
+in `figures/` written by a script in this repository.
 
 ## Layout
 
@@ -10,8 +24,8 @@ Code, results and draft for the workshop paper. The draft is
 |---|---|
 | `sim2/` | Simulator (`dgp.py`, `merged.py`), experiments, figure and table scripts, validator |
 | `sim/` | First-pass simulator and experiments (kept for reference; not used by the draft) |
-| `figures/` | Results (JSON) and figures (PDF); `aaai/figures/` holds identical copies for LaTeX |
-| `aaai/` | Draft, bibliography, generated tables (`aaai/tables/`) |
+| `figures/` | Results (JSON) and figures (PDF; `fig0_framework.png` for this README); `aaai/figures/` holds identical copies for LaTeX |
+| `aaai/` | Paper source and compiled PDF, bibliography, generated tables (`aaai/tables/`) |
 | `docs/` | Notes on the experiments, the MIMIC-IV run and data sources |
 
 ## Setup

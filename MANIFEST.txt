@@ -20,6 +20,7 @@ figures/exp2_results.json
 figures/exp3_sweep.json
 figures/exp4_rd.json
 figures/fig0_framework.pdf
+figures/fig0_framework.png
 figures/fig1_attribution.pdf
 figures/fig2_positivity.pdf
 figures/fig3_retrain.pdf

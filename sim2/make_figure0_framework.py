@@ -145,8 +145,11 @@ def build():
 def main():
     fig = build()
     save_figure(fig, "fig0_framework.pdf")
+    # PNG for the README (GitHub does not render PDF); figures/ only, not the LaTeX copy
+    png = Path(__file__).resolve().parents[1] / "figures" / "fig0_framework.png"
+    fig.savefig(png, dpi=300, bbox_inches="tight", facecolor="white", metadata={"Software": None})
     plt.close(fig)
-    print("wrote fig0_framework.pdf")
+    print("wrote fig0_framework.pdf and figures/fig0_framework.png")
 
 
 if __name__ == "__main__":
