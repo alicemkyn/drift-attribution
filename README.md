@@ -61,6 +61,7 @@ Times are on 4 cores.
 | `merged_expE1_prev.json` (same, 6.6% event rate) | `python3 sim2/exp_E1_decision.py --b0 -3.5 --alert-rate 0.2 --root-seed 2026092911 --output merged_expE1_prev.json` | 1 min |
 | `merged_expG2.json` (site rollout) | `python3 sim2/exp_G2_sites.py` | 17 s |
 | `merged_expAB_robustness.json` (more covariates, misspecification) | `python3 sim2/exp_AB_robustness.py` | 30 s |
+| `merged_expI_boeken.json` (domain-pivot estimator of Boeken et al. against the randomised arm; also writes `aaai/tables/e8_pivot.tex`) | `python3 sim2/exp_I_boeken.py` | 3 min |
 | `merged_expP.json` (prevalence) | `python3 sim2/exp_prevalence.py` | 7 s |
 | `performance_drop.json` | `python3 sim2/check_performance_drop.py` | 3 s |
 | `merged_expA.json` ... `merged_expM.json` (first-pass A to E and M) | `python3 sim2/merged.py A` (or B, C, D, E, M) | under 15 s each |
@@ -126,6 +127,7 @@ paired.
 | Prevalence | `exp_prevalence.py` | 2026092908 |
 | Performance-drop check | `check_performance_drop.py` | 2026092909 |
 | Robustness (d = 10, 20) | `exp_AB_robustness.py` | 2026092204 |
+| Domain-pivot comparison | `exp_I_boeken.py` | 2026121501 |
 
 The first-pass scripts (`sim2/merged.py`, `sim2/exp_F_triage.py`, `sim/`) use
 plain integer seeds with a fixed offset per experiment. In `merged.py` the

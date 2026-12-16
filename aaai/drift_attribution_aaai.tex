@@ -26,16 +26,21 @@
 \DeclareMathOperator*{\supp}{supp}
 
 \title{Attributing Performance Drift Under Deployment Feedback: When the Model Is One of the Mechanisms}
-% author block: placeholder until the author list is final (single-blind venue)
+% author block (single-blind venue). Affiliations as on the authors' OpenReview profiles.
 \author{
-    First Author\textsuperscript{\rm 1},
-    Second Author\textsuperscript{\rm 2},
-    Third Author\textsuperscript{\rm 1}
+    Alicem Koyun\textsuperscript{\rm 1},
+    Joshua Jiang\textsuperscript{\rm 2},
+    Jonathan Song\textsuperscript{\rm 3},
+    Bao Gia Luu\textsuperscript{\rm 4},
+    Abdula Maher\textsuperscript{\rm 5}
 }
 \affiliations{
-    \textsuperscript{\rm 1}Affiliation One\\
-    \textsuperscript{\rm 2}Affiliation Two\\
-    first.author@example.org
+    \textsuperscript{\rm 1}Westcliff University\quad
+    \textsuperscript{\rm 2}Brown University\quad
+    \textsuperscript{\rm 3}University of California, Los Angeles\\
+    \textsuperscript{\rm 4}Malden Catholic High School\quad
+    \textsuperscript{\rm 5}University of Toronto\\
+    alicemkoyun@gmail.com
 }
 
 \begin{document}
@@ -96,10 +101,11 @@ depend on that sign.
 \caption{Setting and proposal (schematic). (a) Deployment adds the edge
 $\rhat \to A$; before it the score is computed but not acted on. (b) Where only
 the alert triggers treatment, pre-deployment data hold no treated patients
-(Proposition~\ref{prop:absence}). (c) A monitor that sees only $(X, Y)$ books
-the alert's effect to $P(Y \mid X)$; ordering the policy last isolates it as a
-contrast that a randomised unalerted arm identifies. Segment lengths are
-illustrative.}\label{fig:framework}\end{figure*}
+(Proposition~\ref{prop:absence}). (c) On one scale: what changed (data drift,
+outcome drift and the alert's effect), what a monitor that sees only $(X, Y)$
+reports (the alert's effect booked to $P(Y \mid X)$ as drift), and what the
+policy-last decomposition reports, with the policy term identified by a
+randomised unalerted arm. Segment lengths are illustrative.}\label{fig:framework}\end{figure*}
 
 \citet{zhang2023attributing} formulate performance-change attribution as a
 cooperative game whose players are the mechanisms of a causal factorisation,
@@ -142,14 +148,15 @@ shift caused by deployment from exogenous shift; a threshold
 discontinuity~\citep{gallo2024effectiveness} identifies only a local effect.
 The designs are standard; what we add is which term each identifies.
 (iii)~\emph{Consequences for decisions, in simulation and on MIMIC-IV}
-(Section~\ref{sec:sim}). In our simulation, the standard decomposition books the alert's success
+(Section~\ref{sec:sim}). The standard decomposition books the alert's success
 to outcome-mechanism shift with narrow, well-calibrated intervals for the wrong
-estimand, and a keep-or-refit rule fed by it refits an effective model and
-loses the benefit: naive refitting learns that the flagged patients are low
-risk because their events were prevented, and the dashboard metric moves in
-antiphase with patient benefit. On semi-synthetic MIMIC-IV admissions
-the monitor books the alert's effect to the outcome mechanism as an apparent
-improvement that offsets most of the observed between-period deterioration.
+estimand; a keep-or-refit rule fed by it refits an effective model, and the
+refit learns that the flagged patients are low risk because their events were
+prevented. On semi-synthetic MIMIC-IV admissions the same error appears as an
+apparent improvement that hides most of the deterioration. We compare the
+randomised arm with the domain-pivot estimator of \citet{boeken2024evaluating}
+and state what the results mean for medical world models
+(Section~\ref{sec:worldmodels}).
 
 %==============================================================================
 \section{Setting}
@@ -173,11 +180,10 @@ may start early treatment or escalate care ($A = 1$). Standard care acts on
 clinical suspicion; the model adds value for the flagged
 patients clinicians would not have suspected, who before deployment
 were almost never treated, the support condition that Section~\ref{sec:break}
-turns on. The simulator of Section~\ref{sec:sim} is a minimal patient world model, a
-stylised version of this task with the alert policy as the intervention: each counterfactual
-performance measure below is the expected loss of the fixed score along a
-rollout of that model under a stated policy. The MIMIC-IV experiment uses
-real covariates and outcomes for this task, with a simulated alert.
+turns on. The simulator of Section~\ref{sec:sim} is a minimal patient world
+model of this task with the alert policy as the intervention
+(Section~\ref{sec:worldmodels}); the MIMIC-IV experiment uses real covariates
+and outcomes, with a simulated alert.
 
 \paragraph{What monitoring sees, and the attribution game.} Routine
 monitoring evaluates a loss $\ell$ on $(X, Y)$ pairs and reports
@@ -255,6 +261,21 @@ failure of \citet[Theorem~1]{liley2021model} and an instance of the
 suboptimality of naive retraining under
 performativity~\citep{kabra2024limitations}. The misattribution supplies the
 reason a monitoring team would retrain.
+
+\paragraph{Where ordinary attribution fails, and what restores it.} The game
+is sound until the first alert changes a treatment decision. From then on a
+patient with a high score and no clinical suspicion, untreated before
+deployment, is treated; the coalition that switches the policy but keeps the
+pre-deployment outcome mechanism needs that patient's pre-deployment outcome
+under treatment, which no record holds (Proposition~\ref{prop:absence}), and a
+monitor that does not record $A$ cannot form the coalition at all
+(Proposition~\ref{prop:misattr}). Three pieces of information restore the
+distinction, weakest first: alert exposure and action logged per patient,
+which move the policy contrast inside the post-deployment period; standard
+care's response probabilities, with covariates that capture the treatment
+decision, which make it a g-formula~\citep{boeken2024evaluating}; and a
+randomised unalerted arm, which identifies it without either
+(Section~\ref{sec:ident}).
 
 %==============================================================================
 \section{A decomposition with the model as a policy}
@@ -346,14 +367,12 @@ identifies $\Delta_\pi$, the prospective contrast, by design.
 the retrospective contrast and the split of the covariate shift into
 deployment-caused and exogenous parts at crossover; with non-random order only
 if trends in the loss, not merely in the covariates, are parallel.
-(3) The alerting-threshold discontinuity, the regression-discontinuity design
-\citet{gallo2024effectiveness} use to evaluate a deployed alert, identifies
-the local intention-to-treat effect at $\rhat = \tau$; the policy term does
-not follow without a restriction on the effect curve above the threshold
-(Proposition~\ref{prop:rd}, Appendix~\ref{app:rd}): in our simulation,
-where the curve is hump-shaped, extrapolating the jump overstates the
-Brier-scale policy term by $71\%$ (and the average event-rate effect among
-alerted patients by $14\%$).
+(3) The alerting-threshold discontinuity~\citep{gallo2024effectiveness}
+identifies only the local effect at $\rhat = \tau$; the policy term needs a
+restriction on the effect curve above the threshold
+(Proposition~\ref{prop:rd}, Appendix~\ref{app:rd}), and in our simulation
+extrapolating the jump overstates the Brier-scale policy term by $71\%$ (and
+the average event-rate effect among alerted patients by $14\%$).
 (4) Practice variation as an instrument for $\Delta_\pi$: not studied here.
 
 %==============================================================================
@@ -394,29 +413,17 @@ post-deployment patients). Each environment has $n = 20{,}000$ patients; every
 row of every sweep has its own seed block. Numbers are means over independent
 replicates (100 per scenario, 30 per positivity or triage level, 20 per
 utility cell) with 95\% bootstrap intervals over replicates in brackets;
-the coverage of a single analyst's patient-level bootstrap is in
-Appendix~\ref{app:intervals}, and Table~\ref{tab:information} (Appendix~\ref{app:information}) lists what
-each estimator and update rule observes.
+analyst-interval coverage is in Appendix~\ref{app:intervals}, what each
+estimator observes in Table~\ref{tab:information}.
 
 \begin{figure*}[t]\centering\includegraphics[width=0.92\textwidth]{figures/fig1_attribution.pdf}
 \caption{Attribution of the Brier-score change under S3 and S4: two oracle
-references (open markers: Shapley game; filled: policy-contrast estimand) and
-four estimators. Means over 100 independent replicates ($n = 20{,}000$ per
-environment); thick bars 95\% bootstrap intervals of the mean, thin bars the
-central 95\% of single replicates. The monitor has no policy player. Dashed
-line: total change.}\label{fig:attr}\end{figure*}
-
-\paragraph{Two references, not one (Figure~\ref{fig:attr}).} With oracle
-coalition values, the symmetric Shapley share of the policy player and the
-policy-contrast estimand coincide under S3 ($+0.0269$ vs.\ $+0.0269$) and
-differ under S4 ($+0.0351$ vs.\ $+0.0431$; Monte Carlo SEs below $10^{-4}$).
-The gap of $+0.0080$ is half of the interaction
-$I(X, \pi) = +0.0162$ that Shapley symmetry splits between the two players
-($I(\pi, Y) = +0.0004$): the exogenous mix shift pushes more patients above
-the alert threshold, so the policy does more work in the shifted population, which is
-the population in which the keep-or-retrain decision is taken. The
-policy-contrast estimand conditions on it; the symmetric share does not
-(Appendix~\ref{app:robustness}).
+references (open: Shapley game; filled: policy-contrast estimand) and four
+estimators; the monitor has no policy player. Means over 100 replicates
+($n = 20{,}000$ per environment); thick bars 95\% bootstrap intervals of the
+mean, thin bars the central 95\% of single replicates; dashed line: total
+change. The references differ under S4 because Shapley symmetry splits the
+interaction of mix shift and policy (Appendix~\ref{app:robustness}).}\label{fig:attr}\end{figure*}
 
 \paragraph{F1: misattribution is silent (Figure~\ref{fig:attr}).} Under S3 the
 observed Brier score rises by $+0.0268$ [$+0.0264$, $+0.0273$]. Without action
@@ -438,40 +445,31 @@ diagnostic computed from the monitor's own output flags the error; its
 intervals are calibrated for a quantity the update decision does not need.
 
 \begin{figure*}[t]\centering\includegraphics[width=0.92\textwidth]{figures/fig2_positivity.pdf}
-\caption{The positivity continuum, S3 operating point. Left: policy
-contribution by estimator as the pre-deployment treatment probability
-$\varepsilon$ in the alert-only region varies (30 replicates per
-$\varepsilon$). Middle: effective sample size of the policy weights. Right: at
-$\varepsilon = 0$, the union-graph estimate against its target as $n$ grows;
-bars are the median analyst's 95\% patient-level bootstrap interval, which
-narrows around a value of the wrong sign.}\label{fig:positivity}\end{figure*}
+\caption{Positivity continuum, S3. Left: policy contribution by estimator
+as the pre-deployment treatment probability $\varepsilon$ in the alert-only
+region varies (30 replicates each). Middle: effective sample size of the policy
+weights. Right: at $\varepsilon = 0$, the union-graph estimate against its target
+as $n$ grows, with the median analyst's 95\% bootstrap interval, which narrows
+around a value of the wrong sign.}\label{fig:positivity}\end{figure*}
 
 \paragraph{F2: more data makes the wrong answer more confident
-(Figure~\ref{fig:positivity}).} At $\varepsilon = 0$ the union-graph estimator
-returns $-0.0088$ [$-0.0090$, $-0.0086$] against a target of $+0.0269$, with an
-effective sample size of $15{,}993$ of $20{,}000$ and no extreme weight: the
-pre-deployment sample contains no treated patient in the alert-only region, so
-the estimator silently omits the cell, the usual consequence of a structural
-positivity violation~\citep{petersen2012positivity}. Scaling $n$ from
-$2 \times 10^4$ to $4 \times 10^5$ leaves the bias at $-133\%$ of the target
-while an analyst's bootstrap interval narrows from [$-0.0102$, $-0.0077$] to
-[$-0.0091$, $-0.0085$] and excludes the target in every replicate. Effective
-sample size is not monotone in $\varepsilon$ and is highest where the
-estimate is wrong: it measures the variance regime, not identifiability.
-The proposed decomposition recovers its estimand at every $\varepsilon$, with
-analyst-interval coverage between $93\%$ and $100\%$.
+(Figure~\ref{fig:positivity}).} At $\varepsilon = 0$ the pre-deployment sample
+holds no treated patient in the alert-only region, so the union-graph estimator
+silently omits the cell and returns a value of the wrong sign with no extreme
+weight; scaling $n$ twentyfold leaves the bias unchanged while the analyst's
+interval narrows around it. Effective sample size is highest where the estimate is
+wrong: it measures the variance regime, not identifiability. The proposed
+decomposition recovers its estimand at every $\varepsilon$
+(Appendix~\ref{app:robustness}).
 
 \begin{figure*}[t]\centering\includegraphics[width=\textwidth]{figures/fig3_retrain.pdf}
-\caption{Update rules after deployment (Experiment C), S3 operating point. Top:
-fixed alert threshold; bottom: original alert rate held. First three columns
-(one vertical scale): expected events averted against standard care for a
-homogeneous effect, a heterogeneous effect ($\kappa=2$) and a misspecified
-score class. Right column, naive refitting under a homogeneous effect:
-observed AUROC in the deployed population (top, in antiphase with the benefit)
-and mean score minus mean untreated risk (bottom, the calibration loss the
-rate-held threshold hides). Fifty seeds per setting, eight rounds; bands are
-95\% bootstrap intervals of the across-seed mean; dashed line standard
-care.}\label{fig:retrain}\end{figure*}
+\caption{Update rules over eight rounds, S3 operating point; top: fixed alert
+threshold, bottom: original alert rate held. Left three columns: events averted
+against standard care (dashed) for a homogeneous effect, a heterogeneous effect
+($\kappa=2$) and a misspecified score class. Right: naive refitting under a
+homogeneous effect, observed AUROC (top, in antiphase with the benefit) and mean
+score minus untreated risk (bottom). 50 seeds per setting; bands are 95\%
+bootstrap intervals of the mean.}\label{fig:retrain}\end{figure*}
 
 \paragraph{F3: acting on the misattribution (Figure~\ref{fig:retrain}).}
 A team that reads the monitor's attribution as outcome-mechanism drift refits
@@ -491,14 +489,10 @@ loss under a homogeneous effect ($11.33$ [$11.27$, $11.39$] at round eight)
 but hides a calibration loss, the refitted score lying $0.159$ below the
 untreated risk, and under a heterogeneous effect still loses a third of the
 benefit (keeps $5.42$ [$5.36$, $5.48$] of $8.07$ points): holding the rate is a governance lever, not a fix.
-Conditioning on the action and refitting below the alert threshold each
-fail in one setting (Appendix~\ref{app:retrain}). Refitting on untreated
-patients, the observational counterpart of the holdout update of
-\citet{liley2021model}, loses $1.71$ [$1.60$, $1.83$] points under
-misspecification because the fit depends on which patients the current policy
-leaves untreated; weighting them by the inverse probability of remaining
-untreated~\citep{sperrin2018msm} removes that dependence and keeps the benefit
-in all six settings ($9.50$ [$9.40$, $9.59$] misspecified, fixed threshold).
+Refitting on untreated patients weighted by the inverse probability of
+remaining untreated~\citep{sperrin2018msm} keeps the benefit in all six
+settings ($9.50$ [$9.40$, $9.59$] misspecified, fixed threshold); simpler
+corrections each fail in one setting (Appendix~\ref{app:retrain}).
 Every action-log correction assumes the logged covariates capture the
 treatment decision. The loss scales with the events the action prevents
 (F7). \emph{Implication:} once a model is acted on, post-deployment outcomes
@@ -526,61 +520,50 @@ refitting only when
 the outcome-mechanism term carries more than half of the change has zero
 regret in all four scenarios at the calibrated operating point (at a $6.6\%$
 event rate it loses $0.55$ points in S4; Appendix~\ref{app:robustness}).
-Driven by the monitor without action logs, the same rule refits in S3 and
-loses the whole benefit. Refitting on untreated patients, which needs the
+Refitting on untreated patients, which needs the
 action log rather than the randomised arm, matches or beats keeping and
 naive refitting in all four scenarios; rate-held and harm-weighted versions
 leave the ranking unchanged (Appendix~\ref{app:decision}).
 
+\paragraph{What is intrinsic, and what belongs to the refit rule.} Holding
+the rule fixed and changing only its input separates the two
+(Table~\ref{tab:decision}). Intrinsic to missing intervention information:
+the misattribution itself, which arises before any decision (F1, F2, F7), and
+the failure of any update that sees post-deployment $(X, Y)$ without the
+action log, which learns the prevented events (naive refitting fails in every
+fixed-threshold setting of F3). The outcome-share rule has zero regret when fed
+by the proposed decomposition and loses all $11.5$ points in S3 when fed by
+the monitor. Specific to the monitoring policy: the size and form of the loss.
+Holding the alert rate hides a calibration loss (F3), and the exogenous-share
+rule refits in S1 even when driven by the oracle, a fault of the rule.
+
 \paragraph{F5: deployment also moves the patient mix
 (Figure~\ref{fig:triage}, Appendix~\ref{app:sites}).} A triage effect, a
-covariate shift caused by deployment itself, breaks Assumption~\ref{ass:switch}
-a second way: one event moves both $\pi$ and $P(X)$. The monitor books the
-whole observed mix shift to $P(X)$, and so does the $X$ term of the proposed
-decomposition. Two policy
-estimands separate: the retrospective contrast (undo deployment, triage
-included) grows from $+0.027$ to $+0.094$ as triage rises to $0.5$, the
-prospective contrast (switch the alert off in the current mix), which the
-keep-or-retrain decision needs, only to $+0.043$; the randomised arm recovers
-the prospective one at every triage level (largest gap $0.0009$). Patient-level
-randomisation cannot separate exogenous from deployment-caused mix shift,
-because both arms draw from the post-deployment referral stream; a site
-rollout can. In a stepped wedge with persistent sites
-(Table~\ref{tab:sites}) a crossover difference in
-differences recovers the retrospective term and the Brier-scale split of the
-covariate shift when rollout order is random (biases within $2.1\%$), and a
-site-cluster bootstrap gives nominal coverage. When early rollout goes
-to sites whose characteristic also sets case mix and baseline risk, the
-retrospective term is biased by $-10.5\%$ [$-11.5$, $-9.5$] even with common
-covariate trends; selection into the data is not modelled
-(Section~\ref{sec:responsible}).
+covariate shift caused by deployment itself, moves both $\pi$ and $P(X)$ in one
+event. Two policy estimands then separate: the retrospective contrast (undo
+deployment, triage included) and the prospective one (switch the alert off in
+the current mix), which the keep-or-retrain decision needs and the randomised
+arm recovers. Patient-level randomisation cannot separate exogenous from
+deployment-caused mix shift; a stepped wedge with random rollout order can,
+and fails when early rollout goes to sites that differ in case mix.
 
 \paragraph{F6: discrimination and utility move in opposite directions
-(Figure~\ref{fig:utility}, Appendix~\ref{app:intervals}).} Across treatment
-effect and adherence, observed post-deployment AUROC falls monotonically (to
-$0.637$ [$0.636$, $0.638$] at $\theta = 2.5$, adherence $0.9$), as expected
-when treatment follows the prediction~\citep{pajouheshnia2017accounting},
-while events averted rise to $12.2$ [$12.0$, $12.4$] points. Standard
-decision-curve net benefit on observed outcomes falls from $+0.056$ [$+0.054$,
-$+0.057$] to $-0.142$ [$-0.143$, $-0.141$]; net benefit against outcomes under standard care, which the
-randomised arm identifies, is $+0.080$ at $\theta = 2.5$ for every adherence,
-positive where standard decision-curve analysis is negative. The
-pre-deployment AUROC ($0.745$) is itself below the AUROC against untreated
-potential outcomes ($0.814$), because standard care already treats suspicious
-patients: the baseline is not a clean measurement either
-(harm from unnecessary treatment: Table~\ref{tab:harm}).
+(Appendix~\ref{app:intervals}).} As the treatment effect and adherence
+rise, observed post-deployment AUROC falls while events averted rise, and
+decision-curve net benefit on observed outcomes turns negative where net
+benefit against outcomes under standard care, which the randomised arm
+identifies, stays positive.
 
 \begin{figure*}[t]\centering
 \IfFileExists{figures/fig7_mimic.pdf}{\includegraphics[width=0.92\textwidth]{figures/fig7_mimic.pdf}}{\fbox{\parbox{0.9\textwidth}{\centering Figure 7 is produced by \texttt{sim2/exp\_E6\_mimic.py} on credentialed MIMIC-IV data.}}}
-\caption{Semi-synthetic MIMIC-IV. Real covariates and outcomes; simulated
-deployment, clinician response, treatment effect and randomised arm (listed
-in the text). Left: attribution of the Brier-score change when only the
-deployment changes (early period before and after) and with real drift
-between periods; dashed and dotted lines mark the policy and exogenous
-targets. Right: events averted against historical care by four update rules
-under the fixed threshold. Points are means over 200 (left) and 50 (right)
-replicates that resample patients and redraw the simulated components; bars
-and bands are 95\% bootstrap intervals over replicates.}\label{fig:mimic}\end{figure*}
+\caption{Semi-synthetic MIMIC-IV: real covariates and outcomes; simulated
+deployment, clinician response, effect and randomised arm. Left: attribution of
+the Brier-score change with deployment only (early period) and with real drift
+between periods; dashed and dotted lines mark the policy and exogenous targets.
+Right: events averted against historical care by four update rules, fixed
+threshold. Means over 200 (left) and 50 (right) replicates that resample
+patients and redraw the simulated components; bars and bands are 95\%
+bootstrap intervals.}\label{fig:mimic}\end{figure*}
 
 \paragraph{F7: semi-synthetic MIMIC-IV (Figure~\ref{fig:mimic}).} We repeat
 Experiments A and C on a ward-deterioration cohort from
@@ -623,20 +606,51 @@ that avert the most (Appendix~\ref{app:mimic}).
 a nearly stable Brier score over a deteriorating outcome mechanism, and
 without the randomised arm nothing in routine data separates the two.
 
+\paragraph{Comparison with domain-pivot estimation (Table~\ref{tab:pivot},
+Appendix~\ref{app:pivot}).} We run the repeated regression of
+\citet{boeken2024evaluating}, with the logged action as pivot, on the arm's
+samples. Within the post-deployment period, with
+standard care's response probabilities known, it recovers the policy term
+(bias within $4\%$) at a third to a half of the arm's SD. Fitted on
+the pre-deployment period, with the epoch as the domain, it is only as good as
+its extrapolation into the alert-only region: a correctly specified logistic
+model recovers the term, gradient boosting is $13\%$ to $24\%$ low, and when
+the outcome mechanism also shifts between periods the logistic fit is $12\%$
+high, because the pivot condition then fails. The arm needs neither an outcome
+model nor the response probabilities.
+
 \paragraph{What the findings add up to.} For a team that monitors a deployed
-model, four conclusions follow. First, a performance change after deployment
-cannot be read as drift: the model's own effect enters the monitored loss
-with either sign (F1, F7), and neither more data nor a narrower interval
-reveals it (F2). Second, action logs and a randomised unalerted arm are
-monitoring infrastructure: the arm identifies the policy
-contrast by design, and the only refit that kept the benefit in every
-setting needed the log (F3). Third, in these scenarios a keep-or-refit rule that follows the
-outcome-mechanism term of the proposed decomposition avoids the loss, the
-attribution without logs triggers a refit that removes the benefit, and
-observed AUROC is highest where fewest events are averted (F3, F4, F6). Fourth, the arm settles that decision but
-not the cause of a change in case mix, which needs a randomised rollout (F5).
-Magnitudes are specific to the simulator and to one semi-synthetic cohort
-(Section~\ref{sec:responsible}).
+model, four conclusions follow. A performance change after deployment cannot be
+read as drift: the model's own effect enters the monitored loss with either
+sign, and neither more data nor a narrower interval reveals it (F1, F2, F7).
+Action logs and a randomised unalerted arm are monitoring infrastructure: the
+arm identifies the policy contrast by design, and the only refit that kept the
+benefit in every setting needed the log (F3). In these scenarios a keep-or-refit
+rule that follows the outcome-mechanism term avoids the loss, while observed
+AUROC is highest where fewest events are averted (F3, F4, F6). The arm settles
+that decision but not the cause of a change in case mix, which needs a
+randomised rollout (F5). Magnitudes are specific to the simulator and to one
+semi-synthetic cohort (Section~\ref{sec:responsible}).
+
+\section{What this means for medical world models}
+\label{sec:worldmodels}
+A medical world model learns patient-state dynamics, here $P(Y \mid X, A)$,
+and rolls them out under alternative policies. The results bear on three
+stages of its life. \emph{Deployment.} Once its predictions drive care, the model's
+own policy becomes a mechanism that generates the data it will later be
+judged and retrained on; the world model has to carry that policy as an
+action mechanism with an explicit pre-deployment counterpart, not absorb it
+into the dynamics. \emph{Evaluation.} Each term of
+Equation~\eqref{eq:decomp} is a rollout of the fixed score under a stated
+policy and environment, the counterfactual evaluation a world model promises;
+Propositions~\ref{prop:absence} and~\ref{prop:nonid} say when routine data can
+supply it and when only design can. \emph{Continual adaptation.} Keep or
+refit decides whether to update the dynamics, and only the outcome-mechanism
+term is evidence that they changed; refitting on
+post-deployment outcomes without the action log teaches the model its own
+intervention as dynamics (F3, F7). Action logs and a randomised arm are
+therefore part of the data a deployed world model must collect to stay
+identified.
 
 \section{Related work}
 \label{sec:related}
@@ -660,32 +674,36 @@ the model and to exogenous drift. For clinical risk scores,
 \citet{liley2021model} propose the holdout set whose size
 \citet{haidarwehbe2025holdout} optimise. \citet{boeken2024evaluating} treat
 deployment of a decision support system as a causal domain shift and identify
-deployment and retraining effects under absolute continuity, assuming
-deployment leaves the covariate distribution unchanged. We use the holdout
-device for attribution, their absolute-continuity condition to locate where
-the game loses identification, and a site-level design to separate the
-deployment-caused covariate shift their assumptions exclude.
+its effects on outcomes and retraining from a \emph{domain pivot}, covariates
+and mediators such as the logged action given which the outcome does not
+depend on the domain, under absolute continuity and with the covariate
+distribution unchanged by deployment. They ask what deployment does to
+outcomes; we ask which mechanisms account for a fixed score's change in loss
+when deployment and exogenous drift act together. Across periods their pivot
+condition is the outcome-mechanism stability the attribution tests, and
+Proposition~\ref{prop:absence} locates where their absolute-continuity
+condition fails; within the post-deployment period their estimator is a
+log-based alternative to the randomised arm for the policy term
+(Appendix~\ref{app:pivot}). The deployment-caused covariate shift that their
+assumptions exclude needs a site-level design (F5).
 
 \paragraph{Prediction under interventions, monitoring, deployed alerts.}
 Estimands for a model whose predictions trigger treatment are defined by
 \citet{sperrin2018msm}, \citet{vangeloven2020prediction},
 \citet{lin2021scoping}, \citet{keogh2024prediction} and
 \citet{luijken2024estimands}; treatment use biases
-validation~\citep{pajouheshnia2017accounting}, standard metrics do not measure
-the outcome reduction a model brings~\citep{schuler2020performance}, and an
-accurate model can harm through self-fulfilling prophecies while its
-discrimination stays intact~\citep{vanamsterdam2025selffulfilling}.
-\citet{feng2024designing} compare monitoring strategies under performativity,
-effective interventions confound post-market
-surveillance~\citep{ansari2025challenges}, feedback-aware monitors inject
-randomisation or weight~\citep{corbin2023avoiding, kim2025monitoring} or
-monitor conditional performance~\citep{feng2024monitoring, guan2026detecting},
-\citet{gowerwinter2025performative} test whether a detected concept drift is
-performative or intrinsic, and regulatory work covers device
-updates~\citep{wu2024regulating, gonzalez2024regulating, afdideh2026aegis};
-these works detect, estimate or govern a change but do not attribute it to
-mechanisms. Trials of deployed alerts estimate the alert's effect on
-outcomes by patient-level~\citep{wilson2021aki} or
+validation~\citep{pajouheshnia2017accounting}, standard metrics miss the
+outcome reduction a model brings~\citep{schuler2020performance}, and an
+accurate model can harm through self-fulfilling
+prophecies~\citep{vanamsterdam2025selffulfilling}. Monitoring strategies under
+performativity~\citep{feng2024designing}, confounded post-market
+surveillance~\citep{ansari2025challenges}, feedback-aware
+monitors~\citep{corbin2023avoiding, kim2025monitoring, feng2024monitoring,
+guan2026detecting}, tests of whether a concept drift is
+performative~\citep{gowerwinter2025performative} and regulation of device
+updates~\citep{wu2024regulating, gonzalez2024regulating, afdideh2026aegis}
+detect, estimate or govern a change but do not attribute it to mechanisms.
+Trials of deployed alerts use patient-level~\citep{wilson2021aki} or
 unit-level~\citep{rossetti2025concern} randomisation, staggered
 rollout~\citep{escobar2020automated} or threshold regression
 discontinuity~\citep{gallo2024effectiveness}; we use the same designs to
@@ -697,36 +715,28 @@ identify the alert's share of a performance change.
 \paragraph{Limitations.} Results are theoretical and synthetic, or
 semi-synthetic where MIMIC-IV covariates, outcomes and temporal drift are used
 with a simulated deployment; no real deployment logs are analysed. On MIMIC-IV
-the alert and its effect are simulated, the periods are anchor-year groups
-that date an admission only to within several years, and the split of the
-real drift into covariate and outcome terms has no ground truth. The
-calibrated operating point is deliberately strong (an acted-upon alert cuts
-the odds of the event by about 12, $28\%$ of patients are flagged only by the
-alert, the untreated event rate is about $40\%$); magnitudes, and the sign of the
-Brier-score change, follow these choices; the mechanism to which the monitor
-books the alert's effect does not
-(Proposition~\ref{prop:misattr}; Table~\ref{tab:prevalence} in
-Appendix~\ref{app:robustness}; F7). The
-decomposition is order-dependent in its split of interaction terms, and a
-randomised unalerted arm assumes no interference between arms, which shared ward staff,
-alert fatigue and clinicians' learning can violate. Deployment-caused
-covariate shift is modelled as a change in the distribution of patients who
-reach the data; if deployment also changes who is admitted, referred or
-recorded, the outcomes of excluded patients are missing, a selection problem
-that neither the randomised arm nor the site designs
-address~\citep{papadogeorgou2025selection}.
+the alert and its effect are simulated, the periods are anchor-year groups,
+and the covariate and outcome split of the real drift has no ground truth. The
+calibrated operating point is deliberately strong (odds of the event cut by
+about 12, $28\%$ of patients flagged only by the alert, untreated event rate
+about $40\%$); magnitudes, and the sign of the Brier-score change, follow
+these choices, while the mechanism to which the monitor books the alert's
+effect does not (Proposition~\ref{prop:misattr}; Table~\ref{tab:prevalence} in
+Appendix~\ref{app:robustness}; F7). The split of interactions is
+order-dependent; a randomised arm assumes no interference between arms, which
+shared staff, alert fatigue and clinicians' learning can violate; and if
+deployment changes who is admitted, referred or recorded, the excluded
+patients' outcomes are missing, a selection problem that neither the arm nor
+the site designs address~\citep{papadogeorgou2025selection}.
 
-\paragraph{Responsible use.} An attribution produced
-without a source of identifying variation is a sensitivity analysis, not
-evidence, and misattribution has a clinical cost in both directions
-(F3, F7). A randomised unalerted
-arm withholds a possibly beneficial alert from some patients; its size trades
-that cost against the precision of the
-attribution~\citep{haidarwehbe2025holdout}, steeply at ward-deterioration
-event rates (F7). The method requires logging of alert
-exposure and action, to be governed under existing post-market surveillance
-frameworks~\citep{gonzalez2024regulating}; nothing here supports deploying
-or retaining a model without prospective evaluation of patient outcomes.
+\paragraph{Responsible use.} An attribution produced without a source of
+identifying variation is a sensitivity analysis, not evidence, and
+misattribution has a clinical cost in both directions (F3, F7). A randomised
+arm withholds a possibly beneficial alert from some patients, a cost its size
+trades against precision~\citep{haidarwehbe2025holdout}. Logging
+of alert exposure and action belongs under existing post-market surveillance
+frameworks~\citep{gonzalez2024regulating}; nothing here supports deploying or
+retaining a model without prospective evaluation of patient outcomes.
 
 \bibliography{references}
 
@@ -888,12 +898,38 @@ their targets; under S4 the
 randomised-arm estimate ($+0.0343 / -0.0025 / +0.0433$ for $X / Y / \pi$)
 matches the target ($+0.0345 / -0.0024 / +0.0431$).
 
+\paragraph{Positivity continuum (F2).} At $\varepsilon = 0$ the union-graph estimator
+returns $-0.0088$ [$-0.0090$, $-0.0086$] against a target of $+0.0269$, with an
+effective sample size of $15{,}993$ of $20{,}000$ and no extreme weight: the
+pre-deployment sample contains no treated patient in the alert-only region, so
+the estimator silently omits the cell, the usual consequence of a structural
+positivity violation~\citep{petersen2012positivity}. Scaling $n$ from
+$2 \times 10^4$ to $4 \times 10^5$ leaves the bias at $-133\%$ of the target
+while an analyst's bootstrap interval narrows from [$-0.0102$, $-0.0077$] to
+[$-0.0091$, $-0.0085$] and excludes the target in every replicate. Effective
+sample size is not monotone in $\varepsilon$ and is highest where the
+estimate is wrong: it measures the variance regime, not identifiability.
+The proposed decomposition recovers its estimand at every $\varepsilon$, with
+analyst-interval coverage between $93\%$ and $100\%$.
+
+\paragraph{Two references, not one (Figure~\ref{fig:attr}).} With oracle
+coalition values, the symmetric Shapley share of the policy player and the
+policy-contrast estimand coincide under S3 ($+0.0269$ vs.\ $+0.0269$) and
+differ under S4 ($+0.0351$ vs.\ $+0.0431$; Monte Carlo SEs below $10^{-4}$).
+The gap of $+0.0080$ is half of the interaction
+$I(X, \pi) = +0.0162$ that Shapley symmetry splits between the two players
+($I(\pi, Y) = +0.0004$): the exogenous mix shift pushes more patients above
+the alert threshold, so the policy does more work in the shifted population, which is
+the population in which the keep-or-retrain decision is taken. The
+policy-contrast estimand conditions on it; the symmetric share does not
+(Appendix~\ref{app:robustness}).
+
 \paragraph{Ordering dependence of the policy share.} Under S4 the marginal
 contributions of the policy player to $\emptyset$, $\{X\}$, $\{Y\}$ and
 $\{X, Y\}$ are $+0.0269$, $+0.0431$, $+0.0273$ and $+0.0431$; the symmetric
 Shapley value averages them ($+0.0351$), the policy-last ordering takes the
 last ($+0.0431$), and the spread between orderings is the interaction
-$I(X, \pi) = +0.0162$ reported in the main text.
+reported above.
 
 The deployed score remains logistic-linear. Additional covariates enter the
 linear score, and in the misspecified cells the true outcome logit also includes
@@ -946,6 +982,28 @@ naive refitting in S1 and S3 and beats both in S2 and S4.
 
 \section{Persistent-site stepped wedge}
 \label{app:sites}
+\paragraph{Triage and site rollout (F5).} A triage effect, a
+covariate shift caused by deployment itself, breaks Assumption~\ref{ass:switch}
+a second way: one event moves both $\pi$ and $P(X)$. The monitor books the
+whole observed mix shift to $P(X)$, and so does the $X$ term of the proposed
+decomposition. Two policy
+estimands separate: the retrospective contrast (undo deployment, triage
+included) grows from $+0.027$ to $+0.094$ as triage rises to $0.5$, the
+prospective contrast (switch the alert off in the current mix), which the
+keep-or-retrain decision needs, only to $+0.043$; the randomised arm recovers
+the prospective one at every triage level (largest gap $0.0009$). Patient-level
+randomisation cannot separate exogenous from deployment-caused mix shift,
+because both arms draw from the post-deployment referral stream; a site
+rollout can. In a stepped wedge with persistent sites
+(Table~\ref{tab:sites}) a crossover difference in
+differences recovers the retrospective term and the Brier-scale split of the
+covariate shift when rollout order is random (biases within $2.1\%$), and a
+site-cluster bootstrap gives nominal coverage. When early rollout goes
+to sites whose characteristic also sets case mix and baseline risk, the
+retrospective term is biased by $-10.5\%$ [$-11.5$, $-9.5$] even with common
+covariate trends; selection into the data is not modelled
+(Section~\ref{sec:responsible}).
+
 \begin{figure*}[t]\centering\includegraphics[width=\textwidth]{figures/fig4_triage.pdf}
 \caption{Deployment-caused covariate shift (triage), 30 independent
 replicates per triage level. Left: attribution to $P(X)$ by the oracle Shapley
@@ -1028,6 +1086,13 @@ repair the parallel-trends failure.
 
 \section{Update rules after deployment (Experiment C)}
 \label{app:retrain}
+Conditioning on the action and refitting below the alert threshold each
+fail in one setting. Refitting on untreated
+patients, the observational counterpart of the holdout update of
+\citet{liley2021model}, loses $1.71$ [$1.60$, $1.83$] points under
+misspecification because the fit depends on which patients the current policy
+leaves untreated; weighting them by the inverse probability of remaining
+untreated~\citep{sperrin2018msm} removes that dependence.
 The corrections form a hierarchy. Conditioning on the action with a single
 treatment coefficient fails under heterogeneity ($5.72$ points); adding
 treatment-by-covariate interactions restores $8.08$. Refitting below the
@@ -1095,7 +1160,21 @@ driven by the oracle it also refits in S1.
 net benefit across clinician adherence and treatment effect $\theta$, S3
 operating point otherwise. Means over 20 independent replicates per cell;
 95\% bootstrap bands of the mean are mostly narrower than the lines.}\label{fig:utility}\end{figure*}
-The numbers for Experiments A, B, D, E and F in Section~\ref{sec:sim} come
+\paragraph{Discrimination and utility (F6, Figure~\ref{fig:utility}).} Across treatment
+effect and adherence, observed post-deployment AUROC falls monotonically (to
+$0.637$ [$0.636$, $0.638$] at $\theta = 2.5$, adherence $0.9$), as expected
+when treatment follows the prediction~\citep{pajouheshnia2017accounting},
+while events averted rise to $12.2$ [$12.0$, $12.4$] points. Standard
+decision-curve net benefit on observed outcomes falls from $+0.056$ [$+0.054$,
+$+0.057$] to $-0.142$ [$-0.143$, $-0.141$]; net benefit against outcomes under standard care, which the
+randomised arm identifies, is $+0.080$ at $\theta = 2.5$ for every adherence,
+positive where standard decision-curve analysis is negative. The
+pre-deployment AUROC ($0.745$) is itself below the AUROC against untreated
+potential outcomes ($0.814$), because standard care already treats suspicious
+patients: the baseline is not a clean measurement either
+(harm from unnecessary treatment: Table~\ref{tab:harm}).
+
+\paragraph{Intervals.} The numbers for Experiments A, B, D, E and F in Section~\ref{sec:sim} come
 from a rerun with one seed block per row that stores every replicate
 (\texttt{merged\_expE7.json}); bracketed intervals are 95\% percentile
 bootstrap intervals of the mean over replicates. They measure Monte Carlo
@@ -1237,6 +1316,40 @@ after the weighted refit: the naive refit learns the
 prevented events and flags $10.7\%$ of patients against $15.4\%$, a damped
 form of the cycle of F3, and observed AUROC is lowest for the two rules
 that avert the most ($0.660$, $0.655$; kept score $0.687$).
+
+\section{Comparison with domain-pivot estimation}
+\label{app:pivot}
+\citet{boeken2024evaluating} identify $\E[Y \mid X, \mathrm{do}(D = d)]$ in a
+target domain from a source domain when a set of covariates and mediators is a
+domain pivot (the outcome is independent of the domain given the set) and the
+target's pivot distribution is absolutely continuous with respect to the
+source's. With the logged action as pivot their repeated regression is a
+g-formula: fit $\mu(x, a) = \E[Y \mid X = x, A = a]$ on the source, then average
+the fitted values over the target's $(X, A)$. For the policy term this gives
+$\widehat{\Delta}_\pi = n^{-1} \sum_i (1 - 2\rhat_i)\{\hat\mu(x_i, a_i) -
+\pi_0(1 \mid x_i)\hat\mu(x_i, 1) - \pi_0(0 \mid x_i)\hat\mu(x_i, 0)\}$ over the
+deployed post-deployment patients, with standard care's response probabilities
+$\pi_0$ known. We fit $\mu$ either on the deployed arm of the post-deployment
+period (\emph{within}) or on the pre-deployment period (\emph{across}, the epoch
+as the domain), each with a correctly specified logistic regression and with
+gradient boosting (\texttt{HistGradientBoostingClassifier}, 200 iterations),
+on the same samples as the randomised-arm estimator ($n = 20{,}000$ per
+environment, $30\%$ randomised arm, 100 replicates per column; script
+\texttt{sim2/exp\_I\_boeken.py}, results \texttt{merged\_expI\_boeken.json}).
+
+\input{tables/e8_pivot}
+Within the post-deployment period the pivot holds by construction (the
+logged covariates capture the treatment decision) and both fits recover the
+term. Across periods the fit must predict the treated outcome in the
+alert-only region, where the pre-deployment period has almost no treated
+patients ($\varepsilon = 10^{-3}$) or none ($\varepsilon = 0$): the logistic
+model does so through its functional form, boosting does not. In S4 the
+outcome shift of $+0.6$ happens to leave the Brier-scale policy term almost
+unchanged ($-0.1\%$ between the two outcome mechanisms), so it cannot reveal a
+violated pivot; with a shift of $-0.6$ the across-period logistic fit is
+$12.3\%$ high. The pivot estimators are more precise than the arm because they
+use every deployed patient and an outcome model; the arm is unbiased in every
+column without either assumption.
 
 \section{Proofs}
 For a binary outcome, write $\ell_y(x) = \ell(f(x), y)$; for the Brier score
