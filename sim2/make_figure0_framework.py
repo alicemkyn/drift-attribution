@@ -6,8 +6,10 @@ score to the action exists only after deployment.
 Panel b: the covariate plane of the simulator, split by clinical suspicion and
 by the risk score; where only the alert triggers treatment there are no
 treated pre-deployment patients.
-Panel c: what a monitor without action logs reports against the policy-last
-decomposition. Segment lengths are schematic.
+Panel c: on one scale, what changed (data drift, outcome drift, the alert's
+effect), what a monitor without action logs reports (the alert's effect booked
+to P(Y|X)) and what the policy-last decomposition reports. Segment lengths are
+schematic.
 
 Colours follow make_figures2.py: covariates blue, policy green, outcome
 mechanism red.
@@ -85,7 +87,7 @@ def panel_support(ax):
     ax.set_ylabel(r"risk score $\hat r=f(X)$", fontsize=BASE, labelpad=2)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
-    _header(ax, "b", "No pre-deployment treatment\nwhere only the alert acts")
+    _header(ax, "b", "Where the game fails: no\ntreated $e_0$ patients here")
 
 
 def _segment(ax, x0, x1, y0, h, color, label, hatch=None, text_box=False):
@@ -100,35 +102,40 @@ def _bracket(ax, x0, x1, y, label, color=INK, drop=0.3):
 
 
 def panel_decomposition(ax):
-    ax.set_xlim(0, 10); ax.set_ylim(0, 10); ax.axis("off")
-    a, b, c, d, h = 0.2, 2.3, 6.0, 9.8, 1.15
-    ax.annotate("", xy=(d, 9.25), xytext=(a, 9.25), arrowprops=dict(arrowstyle="<->", color=INK, lw=0.7, shrinkA=0, shrinkB=0,
-                                                                   mutation_scale=6))
-    ax.text((a + d) / 2, 9.4, r"observed change in loss $\Delta R$", fontsize=NOTE, ha="center", va="bottom")
-    ax.text(a, 8.1, "monitor without action logs", fontsize=BASE, ha="left", va="bottom")
-    y1 = 6.75
-    _segment(ax, a, b, y1, h, CX, "$P(X)$")
-    _segment(ax, b, c, y1, h, CY, r"$P(Y\mid X)$")
-    ax.add_patch(Rectangle((c, y1), d - c, h, facecolor=CY + "55", edgecolor=CY, linewidth=0.9, zorder=1))
-    ax.add_patch(Rectangle((c, y1), d - c, h, facecolor="none", edgecolor=CP, linewidth=0.0, hatch="////", zorder=2))
-    ax.text((c + d) / 2, y1 + h / 2, "alert's effect", fontsize=NOTE, ha="center", va="center", zorder=3,
+    """Three rows on one horizontal scale: what changed, what a monitor without
+    action logs reports, and what the policy-last decomposition reports."""
+    ax.set_xlim(0, 10); ax.set_ylim(-1.9, 10); ax.axis("off")
+    a, b, c, d, h = 0.2, 2.7, 6.0, 9.8, 1.25
+    rows = ((7.55, "what changed"), (4.45, "monitor without action logs"), (1.35, "proposed: policy ordered last"))
+    for y, title in rows:
+        ax.text(a, y + h + 0.25, title, fontsize=BASE, ha="left", va="bottom")
+    y1, y2, y3 = (r[0] for r in rows)
+    # what changed: data drift, outcome drift, policy-induced outcome change
+    _segment(ax, a, b, y1, h, CX, "data drift")
+    _segment(ax, b, c, y1, h, CY, "outcome drift")
+    _segment(ax, c, d, y1, h, CP, "alert's effect")
+    # monitor: the alert's effect is booked to P(Y|X)
+    _segment(ax, a, b, y2, h, CX, "$P(X)$")
+    _segment(ax, b, c, y2, h, CY, r"$P(Y\mid X)$")
+    ax.add_patch(Rectangle((c, y2), d - c, h, facecolor=CY + "55", edgecolor=CY, linewidth=0.9, zorder=1))
+    ax.add_patch(Rectangle((c, y2), d - c, h, facecolor="none", edgecolor=CP, linewidth=0.0, hatch="////", zorder=2))
+    ax.text((c + d) / 2, y2 + h / 2, "booked as drift", fontsize=NOTE, ha="center", va="center", zorder=3,
             bbox=dict(facecolor="white", edgecolor="none", pad=0.8, alpha=0.92))
-    ax.text(a, 5.0, "proposed: policy ordered last", fontsize=BASE, ha="left", va="bottom")
-    y2 = 3.65
-    _segment(ax, a, b, y2, h, CX, r"$\Delta_X$")
-    _segment(ax, b, c, y2, h, CY, r"$\Delta_{Y\mid X,A}$")
-    _segment(ax, c, d, y2, h, CP, r"$\Delta_\pi$")
-    for x in (c, d):
-        ax.plot([x, x], [y2 + h, y1], color=CG, lw=0.6, ls=(0, (1, 1.5)), zorder=0)
-    _bracket(ax, a, c - 0.08, y2 - 0.45, "exogenous change\n(under standard care $\\pi_0$)")
-    _bracket(ax, c + 0.08, d, y2 - 0.45, "policy contrast:\nrandomised arm", color=CP)
-    _header(ax, "c", "A monitor books the alert's effect to\n$P(Y\\mid X)$; policy-last ordering isolates it")
+    # proposed decomposition
+    _segment(ax, a, b, y3, h, CX, r"$\Delta_X$")
+    _segment(ax, b, c, y3, h, CY, r"$\Delta_{Y\mid X,A}$")
+    _segment(ax, c, d, y3, h, CP, r"$\Delta_\pi$")
+    for x in (b, c):
+        ax.plot([x, x], [y3 + h, y1], color=CG, lw=0.6, ls=(0, (1, 1.5)), zorder=0)
+    _bracket(ax, a, c - 0.08, y3 - 0.4, "exogenous, under standard care")
+    _bracket(ax, c + 0.08, d, y3 - 0.4, "randomised arm", color=CP)
+    _header(ax, "c", "What changed, what the monitor reports,\nwhat the policy-last split reports")
 
 
 def build():
     plt.rcParams.update({"font.size": BASE, "pdf.fonttype": 42, "hatch.linewidth": 0.5, "hatch.color": CP})
-    fig = plt.figure(figsize=(7.0, 2.0))
-    y0, hgt = 0.18, 0.62
+    fig = plt.figure(figsize=(7.0, 2.2))
+    y0, hgt = 0.16, 0.66
     panel_graph(fig.add_axes([0.012, y0, 0.283, hgt]))
     panel_support(fig.add_axes([0.378, y0, 0.212, hgt]))
     panel_decomposition(fig.add_axes([0.632, y0, 0.363, hgt]))

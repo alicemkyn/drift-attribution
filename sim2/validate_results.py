@@ -379,6 +379,7 @@ PRODUCERS = {
     "merged_expAB_robustness.json": "sim2/exp_AB_robustness.py",
     "merged_expP.json": "sim2/exp_prevalence.py",
     "performance_drop.json": "sim2/check_performance_drop.py",
+    "merged_expI_boeken.json": "sim2/exp_I_boeken.py",
     "merged_expE7.json": "sim2/exp_E7_intervals.py",
     "merged_expE7_prev.json": "sim2/exp_E7_intervals.py --parts A --b0 -3.5 --alert-rate 0.2 --root-seed 2026092917 "
                               "--workers 6 --output merged_expE7_prev.json",
@@ -390,6 +391,26 @@ PRODUCERS = {
     "e6_open/merged_expE6_sepsis2019_BtoA.json": "sim2/exp_E6_mimic.py on sim2/e6_sepsis_cohort.py output "
                                                  "(docs/E6_MIMIC.md)",
 }
+
+
+def check_pivot():
+    """Domain-pivot comparison (Boeken et al.): the shares quoted in Section 6 and Appendix."""
+    rows = {r["row"]: r["summary"] for r in load("merged_expI_boeken.json")["rows"]}
+    rel = lambda row, key: 100 * rows[row][key]["rel_bias"]
+    within = [abs(rel(r, k)) for r in rows for k in ("within_logistic", "within_boosting")]
+    assert max(within) <= 4.05, f"pivot within e1: largest |bias| {max(within):.1f}% exceeds the quoted 4%"
+    quoted("(bias within $4\\%$)")
+    ratio = [rows[r][k]["sd"] / rows[r]["arm"]["sd"] for r in rows for k in ("within_logistic", "within_boosting")]
+    assert 0.25 <= min(ratio) and max(ratio) <= 0.55, f"within/arm SD ratio {min(ratio):.2f} to {max(ratio):.2f}"
+    boost = [-rel(r, "cross_boosting") for r in rows]
+    quoted(f"gradient boosting is ${min(boost):.0f}\\%$ to ${max(boost):.0f}\\%$ low")
+    quoted(f"the logistic fit is ${rel('S4, outcome shift -0.6', 'cross_logistic'):.0f}\\%$")
+    quoted(f"${rel('S4, outcome shift -0.6', 'cross_logistic'):.1f}\\%$ high")
+    for r in ("S3", "S3, eps=0", "S4"):
+        assert abs(rel(r, "cross_logistic")) < 1.0, f"{r}: across-period logistic fit biased"
+    for r in rows:
+        assert abs(rel(r, "arm")) < 1.5, f"{r}: randomised arm biased"
+    same_figure("merged_expI_boeken.json")
 
 
 def check_producers():
@@ -412,7 +433,7 @@ if __name__ == "__main__":
     for name, fn in (("producing scripts", check_producers), ("E3 (Experiment H)", check_h), ("E1 decision rules", check_e1), ("E4 robustness", check_ab),
                      ("E5 sites", check_g2), ("E7 intervals", check_e7),
                      ("low prevalence", check_prevalence_estimators), ("E6 MIMIC-IV", check_e6),
-                     ("E6 open stand-in", check_e6_open),
+                     ("E6 open stand-in", check_e6_open), ("domain-pivot comparison", check_pivot),
                      ("generated tables", check_tables), ("style", check_style)):
         fn()
         print(f"ok  {name}")

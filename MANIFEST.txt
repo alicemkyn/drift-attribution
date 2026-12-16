@@ -33,6 +33,7 @@ figures/fig_rd_bounds.pdf
 figures/fig_retrain_redeploy.pdf
 figures/merged_expA.json
 figures/merged_expAB_robustness.json
+figures/merged_expI_boeken.json
 figures/merged_expB.json
 figures/merged_expC.json
 figures/merged_expD.json
@@ -85,6 +86,7 @@ sim2/exp_E7_intervals.py
 sim2/exp_F_triage.py
 sim2/exp_G2_sites.py
 sim2/exp_H_correction.py
+sim2/exp_I_boeken.py
 sim2/exp_prevalence.py
 sim2/make_figure0_framework.py
 sim2/make_figure3_E3.py
